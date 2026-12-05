@@ -15,6 +15,10 @@ export const REQUEST_MS = {
   polymarket: 10_000,
   /** Yahoo, every request including its cookie set-up and the answer's body. */
   yahoo: 30_000,
+  /** SEC EDGAR public JSON and filing archive fetches. */
+  sec: 30_000,
+  /** FRED public CSV series fetches. */
+  fred: 20_000,
   /** The model server's model list, asked once for the context window. */
   modelProbe: 5_000,
   /** OpenAI's sign-in endpoints. */
@@ -46,7 +50,7 @@ export const MODEL = {
   /** Steps a run may take once a cap is reached: the books kept, then the answer; the last may not call tools. */
   finalSteps: 5,
   /** The context window assumed when the server does not report one. */
-  fallbackContextWindow: 32_768,
+  fallbackContextWindow: 65_536,
   /** A request the model sends nothing on for this long has stalled (any stream activity counts). */
   stallMs: 600_000,
 } as const;

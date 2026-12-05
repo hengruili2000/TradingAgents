@@ -20,10 +20,12 @@ import {
 import { DEFAULT_LIMITS, type Limits, MODEL, SYNC } from "../contracts/limits.js";
 import type { Capability, DailyBars, PriceHistory } from "../data/capabilities.js";
 import { DataError } from "../data/errors.js";
+import { fredProvider } from "../data/fred/provider.js";
 import { PolymarketClient } from "../data/polymarket/client.js";
 import { polymarketProvider } from "../data/polymarket/provider.js";
 import { CAPABILITY_LABELS, type KeyFix, type Providers, route } from "../data/router.js";
 import { ROUTES } from "../data/routes.js";
+import { secProvider } from "../data/sec/provider.js";
 import { TauricApplications } from "../data/tauric/applications.js";
 import { TauricClient } from "../data/tauric/client.js";
 import { tauricProvider } from "../data/tauric/provider.js";
@@ -166,8 +168,8 @@ export function createEngine(settings: EngineSettings): Engine {
       : {
           app: APP_NAME,
           capabilities: new Set(
-            (Object.keys(ROUTES) as Capability[]).filter((capability) =>
-              ROUTES[capability].includes("tauric"),
+            (Object.keys(ROUTES) as Capability[]).filter(
+              (capability) => ROUTES[capability].length === 1 && ROUTES[capability][0] === "tauric",
             ),
           ),
         };
@@ -209,7 +211,7 @@ export function createEngine(settings: EngineSettings): Engine {
     ...(settings.contextWindow ? { contextWindow: settings.contextWindow } : {}),
     ...(modelLimits.input ? { inputLimit: modelLimits.input } : {}),
   };
-  // An agent is offered only when every data tool it names has a source here (a pattern, at least one).
+  // An agent is offered whenever at least one of its data tools has a source here.
   const available = tools
     .map((tool) => tool.name)
     .filter((name) => {
@@ -219,7 +221,7 @@ export function createEngine(settings: EngineSettings): Engine {
   const catalog = settings.catalog ?? builtinCatalog();
   const agents = catalog.agents.flatMap((spec) => {
     const matched = matchTools(spec.tools, available);
-    return matched.missing.length
+    return matched.tools.length === 0
       ? []
       : [{ ...spec, tools: matched.tools, prompt: withSkills(spec, catalog.skills) }];
   });
@@ -257,7 +259,7 @@ export function createEngine(settings: EngineSettings): Engine {
   });
 }
 
-/** The providers a setup has: Tauric with a key; Yahoo and Polymarket need none. */
+/** The providers a setup has: Tauric with a key; SEC EDGAR, Yahoo, FRED and Polymarket need none. */
 export function dataProviders(
   settings: Pick<EngineSettings, "tauricKey" | "fetch">,
   clock: Clock = () => new Date(),
@@ -273,7 +275,9 @@ export function dataProviders(
           ),
         }
       : {}),
+    sec: secProvider({ ...(settings.fetch ? { fetch: settings.fetch } : {}) }),
     yahoo: yahooProvider({ now: clock, ...(settings.fetch ? { fetch: settings.fetch } : {}) }),
+    fred: fredProvider({ ...(settings.fetch ? { fetch: settings.fetch } : {}) }),
     polymarket: polymarketProvider(new PolymarketClient(settings.fetch ?? fetch)),
   };
 }
