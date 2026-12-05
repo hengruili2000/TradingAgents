@@ -295,7 +295,7 @@ export async function runToolCommand(rest: string[], options: ToolCommandOptions
         toOut(`${outcome.output}\n`);
         if (record) {
           const [citation] = sourcesFromRecords([record]);
-          if (citation) toOut(`\nSource: ${sourceLine(citation)}\n`);
+          if (citation) toOut(`\nEvidence: ${record.id}\nSource: ${sourceLine(citation)}\n`);
         }
       }
       return 0;
