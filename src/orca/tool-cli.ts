@@ -47,7 +47,9 @@ export async function buildOrcaToolbox(paths: Paths): Promise<OrcaToolbox> {
     : {
         app: APP_NAME,
         capabilities: new Set(
-          (Object.keys(ROUTES) as Capability[]).filter((capability) => ROUTES[capability].includes("tauric")),
+          (Object.keys(ROUTES) as Capability[]).filter(
+            (capability) => ROUTES[capability].length === 1 && ROUTES[capability][0] === "tauric",
+          ),
         ),
       };
   const { capabilities: data, available: served } = route(
