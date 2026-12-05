@@ -43,6 +43,8 @@ import {
   tauricSessions,
 } from "../engine/index.js";
 import { EXIT, runHeadless } from "../headless/run.js";
+import { runResearchCommand } from "../orca/agy-research.js";
+import { runOrcaInstallCommand } from "../orca/install.js";
 import { runMcpServer } from "../orca/mcp-stdio.js";
 import { runSanitizeCommand } from "../orca/sanitize.js";
 import { runToolCommand } from "../orca/tool-cli.js";
@@ -113,6 +115,29 @@ async function main(argv: string[]): Promise<number> {
       paths,
     });
   if (command === "mcp") return runMcpServer({ workspace: values.workspace, paths });
+  if (command === "research")
+    return runResearchCommand({
+      question: (rest[0] ?? values.prompt) as string,
+      skill: values.skill,
+      agents: values.agents,
+      contextFile: values["context-file"],
+      outMd: values["out-md"],
+      metaJson: values["meta-json"],
+      leadModel: values["lead-model"],
+      fastModel: values["fast-model"],
+      agyBin: values["agy-bin"],
+      timeout: values.timeout,
+      lang: values.lang,
+      workspace: values.workspace,
+      json: Boolean(values.json),
+      paths,
+    });
+  if (command === "orca-install")
+    return runOrcaInstallCommand({
+      binDir: values["bin-dir"],
+      skillDir: values["skill-dir"],
+      json: Boolean(values.json),
+    });
 
   // Limits given on the command line come over config.json's, field by field.
   const flags = limitFlags(values.limit ?? []);

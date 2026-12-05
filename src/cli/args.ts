@@ -31,6 +31,18 @@ export function parse(argv: string[]) {
       args: { type: "string" },
       "args-file": { type: "string" },
       workspace: { type: "string" },
+      skill: { type: "string" },
+      agents: { type: "string" },
+      "context-file": { type: "string" },
+      "out-md": { type: "string" },
+      "meta-json": { type: "string" },
+      "lead-model": { type: "string" },
+      "fast-model": { type: "string" },
+      "agy-bin": { type: "string" },
+      timeout: { type: "string" },
+      lang: { type: "string" },
+      "bin-dir": { type: "string" },
+      "skill-dir": { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -48,8 +60,24 @@ const ARGUMENTS: Record<string, number> = {
 };
 /** Flags only a question (a session or -p) reads. */
 const RUN_FLAGS = ["prompt", "limit", "json", "continue", "resume", "model", "reasoning"] as const;
-/** Flags only Orca tool / MCP commands read. */
-const ORCA_FLAGS = ["args", "args-file", "workspace"] as const;
+/** Flags only Orca tool / MCP / research / install commands read. */
+const ORCA_FLAGS = [
+  "args",
+  "args-file",
+  "workspace",
+  "skill",
+  "agents",
+  "context-file",
+  "out-md",
+  "meta-json",
+  "lead-model",
+  "fast-model",
+  "agy-bin",
+  "timeout",
+  "lang",
+  "bin-dir",
+  "skill-dir",
+] as const;
 /** Every command-specific flag checked when validating Orca subcommands. */
 const ALL_COMMAND_FLAGS = [...RUN_FLAGS, "yes", ...ORCA_FLAGS] as const;
 
@@ -123,6 +151,37 @@ export function misuseOf(
     if (flag) return message("cli.flagNotFor", { flag, command });
     if (!rest[0]) return `Usage: ${APP_NAME} sanitize <file> [--json]`;
     if (rest[1] !== undefined) return message("cli.unexpectedArgument", { argument: rest[1] });
+    return undefined;
+  }
+  if (command === "research") {
+    const flag = firstDisallowedFlag(values, [
+      "prompt",
+      "json",
+      "workspace",
+      "skill",
+      "agents",
+      "context-file",
+      "out-md",
+      "meta-json",
+      "lead-model",
+      "fast-model",
+      "agy-bin",
+      "timeout",
+      "lang",
+    ]);
+    if (flag) return message("cli.flagNotFor", { flag, command });
+    if (rest[1] !== undefined) return message("cli.unexpectedArgument", { argument: rest[1] });
+    if (rest[0] !== undefined && values.prompt !== undefined)
+      return "Give the research question as a positional argument or -p, not both.";
+    const question = rest[0] ?? values.prompt;
+    if (question === undefined) return `Usage: ${APP_NAME} research "<question>" [flags]`;
+    if (!question.trim()) return message("cli.emptyQuestion");
+    return undefined;
+  }
+  if (command === "orca-install") {
+    const flag = firstDisallowedFlag(values, ["json", "bin-dir", "skill-dir"]);
+    if (flag) return message("cli.flagNotFor", { flag, command });
+    if (rest[0] !== undefined) return message("cli.unexpectedArgument", { argument: rest[0] });
     return undefined;
   }
   const orcaFlag = ORCA_FLAGS.find((name) => values[name] !== undefined);
