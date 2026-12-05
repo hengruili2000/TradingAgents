@@ -43,6 +43,9 @@ import {
   tauricSessions,
 } from "../engine/index.js";
 import { EXIT, runHeadless } from "../headless/run.js";
+import { runMcpServer } from "../orca/mcp-stdio.js";
+import { runSanitizeCommand } from "../orca/sanitize.js";
+import { runToolCommand } from "../orca/tool-cli.js";
 import { type Args, EXIT_USAGE, misuseOf, parse, USAGE } from "./args.js";
 import type { ChatControls } from "./ChatApp.js";
 import { FlowCancelledError } from "./form/form-ui.js";
@@ -100,6 +103,16 @@ async function main(argv: string[]): Promise<number> {
   if (command === "update") return update(paths);
   if (command === "login") return loginChatGPT(rest[1], paths);
   if (command === "logout") return logoutChatGPT(paths);
+  if (command === "sanitize") return runSanitizeCommand(rest[0] as string, { json: Boolean(values.json) });
+  if (command === "tool")
+    return runToolCommand(rest, {
+      json: Boolean(values.json),
+      args: values.args,
+      argsFile: values["args-file"],
+      workspace: values.workspace,
+      paths,
+    });
+  if (command === "mcp") return runMcpServer({ workspace: values.workspace, paths });
 
   // Limits given on the command line come over config.json's, field by field.
   const flags = limitFlags(values.limit ?? []);

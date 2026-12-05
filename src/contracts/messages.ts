@@ -905,6 +905,9 @@ function usage(app: string): string {
     ["--reasoning level", "how hard the model reasons this run: none to max"],
     ["login chatgpt", "use your ChatGPT plan's models (prints an address to open)"],
     ["logout chatgpt", "sign out of ChatGPT"],
+    ["tool <list|schema|call|sources>", "run data, compute, and evidence tools without an LLM key"],
+    ["mcp [--workspace <dir>]", "run the stdio JSON-RPC MCP server for tools and evidence"],
+    ["sanitize <file> [--json]", "validate and normalize an anonymized portfolio or context file"],
     ["update", "update to the newest release"],
   ];
   const width = Math.max(...commands.map(([command]) => `${app} ${command}`.trimEnd().length)) + 2;

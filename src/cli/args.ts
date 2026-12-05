@@ -28,6 +28,9 @@ export function parse(argv: string[]) {
       resume: { type: "string" },
       model: { type: "string" },
       reasoning: { type: "string" },
+      args: { type: "string" },
+      "args-file": { type: "string" },
+      workspace: { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -45,6 +48,18 @@ const ARGUMENTS: Record<string, number> = {
 };
 /** Flags only a question (a session or -p) reads. */
 const RUN_FLAGS = ["prompt", "limit", "json", "continue", "resume", "model", "reasoning"] as const;
+/** Flags only Orca tool / MCP commands read. */
+const ORCA_FLAGS = ["args", "args-file", "workspace"] as const;
+/** Every command-specific flag checked when validating Orca subcommands. */
+const ALL_COMMAND_FLAGS = [...RUN_FLAGS, "yes", ...ORCA_FLAGS] as const;
+
+function firstDisallowedFlag(
+  values: Args["values"],
+  allowed: readonly (typeof ALL_COMMAND_FLAGS)[number][],
+): (typeof ALL_COMMAND_FLAGS)[number] | undefined {
+  const allowSet = new Set<string>(allowed);
+  return ALL_COMMAND_FLAGS.find((name) => !allowSet.has(name) && values[name] !== undefined);
+}
 
 /**
  * What is wrong with `command`, its arguments `rest` and the flags given, if anything: a flag or an
@@ -56,7 +71,7 @@ export function misuseOf(
   values: Args["values"],
 ): string | undefined {
   if (command !== undefined && Object.hasOwn(ARGUMENTS, command)) {
-    const flag = RUN_FLAGS.find((name) => values[name] !== undefined);
+    const flag = [...RUN_FLAGS, ...ORCA_FLAGS].find((name) => values[name] !== undefined);
     if (flag) return message("cli.flagNotFor", { flag, command });
     const extra = rest[ARGUMENTS[command] ?? 0];
     if (extra !== undefined) return message("cli.unexpectedArgument", { argument: extra });
@@ -64,6 +79,54 @@ export function misuseOf(
       return message("cli.sayChatgpt", { app: APP_NAME, command });
     return undefined;
   }
+  if (command === "tool") {
+    const subcommand = rest[0];
+    if (subcommand === "list") {
+      const flag = firstDisallowedFlag(values, ["json"]);
+      if (flag) return message("cli.flagNotFor", { flag, command: "tool list" });
+      if (rest[1] !== undefined) return message("cli.unexpectedArgument", { argument: rest[1] });
+      return undefined;
+    }
+    if (subcommand === "schema") {
+      const flag = firstDisallowedFlag(values, ["json"]);
+      if (flag) return message("cli.flagNotFor", { flag, command: "tool schema" });
+      if (!rest[1]) return `Usage: ${APP_NAME} tool schema <tool-name> [--json]`;
+      if (rest[2] !== undefined) return message("cli.unexpectedArgument", { argument: rest[2] });
+      return undefined;
+    }
+    if (subcommand === "call") {
+      const flag = firstDisallowedFlag(values, ["json", "args", "args-file", "workspace"]);
+      if (flag) return message("cli.flagNotFor", { flag, command: "tool call" });
+      if (!rest[1])
+        return `Usage: ${APP_NAME} tool call <tool-name> [--args <json> | --args-file <path>] [--workspace <dir>] [--json]`;
+      if (rest[2] !== undefined) return message("cli.unexpectedArgument", { argument: rest[2] });
+      if (values.args !== undefined && values["args-file"] !== undefined)
+        return "Give --args or --args-file, not both.";
+      return undefined;
+    }
+    if (subcommand === "sources") {
+      const flag = firstDisallowedFlag(values, ["json", "workspace"]);
+      if (flag) return message("cli.flagNotFor", { flag, command: "tool sources" });
+      if (rest[1] !== undefined) return message("cli.unexpectedArgument", { argument: rest[1] });
+      return undefined;
+    }
+    return `Usage: ${APP_NAME} tool <list|schema|call|sources> ...`;
+  }
+  if (command === "mcp") {
+    const flag = firstDisallowedFlag(values, ["workspace"]);
+    if (flag) return message("cli.flagNotFor", { flag, command });
+    if (rest[0] !== undefined) return message("cli.unexpectedArgument", { argument: rest[0] });
+    return undefined;
+  }
+  if (command === "sanitize") {
+    const flag = firstDisallowedFlag(values, ["json"]);
+    if (flag) return message("cli.flagNotFor", { flag, command });
+    if (!rest[0]) return `Usage: ${APP_NAME} sanitize <file> [--json]`;
+    if (rest[1] !== undefined) return message("cli.unexpectedArgument", { argument: rest[1] });
+    return undefined;
+  }
+  const orcaFlag = ORCA_FLAGS.find((name) => values[name] !== undefined);
+  if (orcaFlag) return message("cli.flagNotFor", { flag: orcaFlag, command: command ?? "a question" });
   if (values.yes && command !== "sessions")
     return message("cli.flagNotFor", { flag: "yes", command: command ?? "a question" });
   if (values.json && values.prompt === undefined) return message("cli.jsonNeedsPrompt");
