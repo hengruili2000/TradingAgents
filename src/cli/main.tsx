@@ -135,7 +135,10 @@ async function main(argv: string[]): Promise<number> {
   if (command === "orca-install")
     return runOrcaInstallCommand({
       binDir: values["bin-dir"],
-      skillDir: values["skill-dir"],
+      bots: values.bots,
+      botsRoot: values["bots-root"],
+      targetsFile: values["targets-file"],
+      dryRun: Boolean(values["dry-run"]),
       json: Boolean(values.json),
     });
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Tauric Research
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Embedded copy of the shared Orca skill (`specs/orca-skill/tradingagents-research/SKILL.md`).
+ * Embedded copy of the Orca bot skill (`specs/orca-skill/tradingagents-research/SKILL.md`).
  * Kept byte-identical to the spec file so compiled `dist-bin/tradingagents orca-install` works
  * from any working directory without reading external assets.
  */

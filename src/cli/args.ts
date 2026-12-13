@@ -42,7 +42,10 @@ export function parse(argv: string[]) {
       timeout: { type: "string" },
       lang: { type: "string" },
       "bin-dir": { type: "string" },
-      "skill-dir": { type: "string" },
+      bots: { type: "string" },
+      "bots-root": { type: "string" },
+      "targets-file": { type: "string" },
+      "dry-run": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -76,7 +79,10 @@ const ORCA_FLAGS = [
   "timeout",
   "lang",
   "bin-dir",
-  "skill-dir",
+  "bots",
+  "bots-root",
+  "targets-file",
+  "dry-run",
 ] as const;
 /** Every command-specific flag checked when validating Orca subcommands. */
 const ALL_COMMAND_FLAGS = [...RUN_FLAGS, "yes", ...ORCA_FLAGS] as const;
@@ -179,7 +185,14 @@ export function misuseOf(
     return undefined;
   }
   if (command === "orca-install") {
-    const flag = firstDisallowedFlag(values, ["json", "bin-dir", "skill-dir"]);
+    const flag = firstDisallowedFlag(values, [
+      "json",
+      "bin-dir",
+      "bots",
+      "bots-root",
+      "targets-file",
+      "dry-run",
+    ]);
     if (flag) return message("cli.flagNotFor", { flag, command });
     if (rest[0] !== undefined) return message("cli.unexpectedArgument", { argument: rest[0] });
     return undefined;

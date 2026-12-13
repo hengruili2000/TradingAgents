@@ -40,6 +40,7 @@ A complete `config.json`:
 | `TAURIC_API_KEY`                                                                                  | the Tauric API key                                                                 |
 | `TRADINGAGENTS_SYNC`                                                                              | `on` or `off`, over the setting in `config.json`                                   |
 | `TRADINGAGENTS_HOME`                                                                              | one directory for configuration and data                                           |
+| `TRADINGAGENTS_ORCA_BOTS`                                                                         | comma-separated Orca bot names or paths for `orca-install`                         |
 | `TRADINGAGENTS_NO_UPDATE_CHECK`                                                                   | any non-empty value turns off the check for a newer release                        |
 
 Settings come from the command line first, then the environment, then `config.json`.

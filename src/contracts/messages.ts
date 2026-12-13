@@ -909,7 +909,10 @@ function usage(app: string): string {
     ["mcp [--workspace <dir>]", "run the stdio JSON-RPC MCP server for tools and evidence"],
     ["sanitize <file> [--json]", "validate and normalize an anonymized portfolio or context file"],
     ['research "<question>" [flags]', "run multi-agent research via agy without LLM or market API keys"],
-    ["orca-install [--bin-dir <dir>] [--skill-dir <dir>]", "install the CLI and shared Orca skill locally"],
+    [
+      "orca-install [--bots <list>] [flags]",
+      "install the CLI and Orca bot skills (--bots-root, --targets-file, --bin-dir, --dry-run)",
+    ],
     ["update", "update to the newest release"],
   ];
   const width = Math.max(...commands.map(([command]) => `${app} ${command}`.trimEnd().length)) + 2;
