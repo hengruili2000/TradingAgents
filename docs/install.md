@@ -46,3 +46,41 @@ tradingagents update
 It downloads the latest release, checks it against `SHA256SUMS`, makes sure it starts, and then puts it in place of the old file in one step. A copy installed by a package manager, or in a folder you cannot write, is left alone, with what to do instead.
 
 After an update, the first session shows what is new once; `/changelog` shows it again.
+
+## Orca integration (`orca-install`)
+
+Install the CLI binary (or wrapper) into `~/.local/bin/tradingagents` and install the `tradingagents-research/SKILL.md` skill into configured Orca Bot `skills/` directories:
+
+```bash
+tradingagents orca-install
+```
+
+`orca-install` **never** writes or symlinks skills into global `~/.agents/skills` or `~/.claude/skills`. It writes `tradingagents-research/SKILL.md` only inside target Orca bot directories (`<botDir>/skills/tradingagents-research/SKILL.md`).
+
+### Target bot precedence
+
+Targets are resolved in the following order (first match wins):
+
+1. **CLI flags**:
+   - `--bots <comma-separated bot names or paths>` (e.g. `--bots tradingagents,bot-4,~/custom-bot`)
+   - `--targets-file <json-path>`
+   - Optional `--bots-root <dir>` (defaults to `~/.orca/bots`), `--bin-dir <dir>` (defaults to `~/.local/bin`), `--dry-run`, and `--json`.
+2. **Environment variable**: `TRADINGAGENTS_ORCA_BOTS` (comma-separated bot names or explicit directory paths).
+3. **Persistent JSON config file** (when present):
+   - `~/.config/tradingagents/orca-install.json`
+   - `<botsRoot>/tradingagents/orca-install.json`
+4. **Built-in defaults**: `["tradingagents", "bot-4", "bot-5", "mob", "p6"]`.
+
+Example config file (`~/.config/tradingagents/orca-install.json`):
+
+```json
+{
+  "bots": ["tradingagents", "bot-4", "bot-5", "mob", "p6"]
+}
+```
+
+You can also include an optional `"botsRoot"` string in the JSON file (overridden by `--bots-root` on the command line).
+
+- **Bare bot names** (such as `tradingagents`, `bot-4`, `p6`) resolve to `<botsRoot>/<botName>/skills/tradingagents-research/SKILL.md`. Path traversal (`..`) and path separators in bare names are rejected.
+- **Explicit directory paths** (absolute paths, `~/...`, or `./...` without `..`) resolve to `<path>/skills/tradingagents-research/SKILL.md` (or `<path>/tradingagents-research/SKILL.md` if the path ends in `skills`).
+- **Missing directories**: missing built-in default bot directories are skipped cleanly with a warning (no stray folders are created). Missing explicit targets from `--bots`, `--targets-file`, `TRADINGAGENTS_ORCA_BOTS`, or a config file fail fast before any files are written.

@@ -18,6 +18,7 @@
     "ci:install": "npm ci --ignore-scripts && node node_modules/bun/install.js",
     "build": "tsc -p tsconfig.build.json",
     "compile": "npm run build && bun scripts/compile.ts",
+    "test": "npm run build && bun scripts/test-orca-install.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p scripts/tsconfig.json",
     "lint": "biome check .",
     "format": "biome format --write ."

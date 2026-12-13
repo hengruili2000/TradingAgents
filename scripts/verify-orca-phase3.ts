@@ -1,9 +1,9 @@
 // Copyright 2026 Tauric Research
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Automated verification for Orca Phase 3 (`research`, `orca-install`, shared SKILL.md).
+ * Automated verification for Orca Phase 3 (`research`, `orca-install`, Orca bot SKILL.md).
  * Exercises the compiled `dist-bin/tradingagents` binary with an empty TRADINGAGENTS_HOME.
- * Never touches ~/.local/bin/tradingagents or ~/.agents/skills/.
+ * Never touches ~/.local/bin/tradingagents, ~/.orca/bots/, ~/.agents/skills/, or ~/.claude/skills/.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -325,36 +325,64 @@ process.exit(99);
 
     // 4. Installer & SKILL.md byte-identical sync check (temp dirs only!)
     const tmpBinDir = join(root, "install-bin");
-    const tmpSkillDir = join(root, "install-skills");
-    const installRes = runBin(
-      BIN,
-      ["orca-install", "--bin-dir", tmpBinDir, "--skill-dir", tmpSkillDir, "--json"],
-      home,
-    );
+    const tmpBotsRoot = join(home, ".orca", "bots");
+    const defaultBots = ["tradingagents", "bot-4", "bot-5", "mob", "p6"] as const;
+    for (const bot of defaultBots) {
+      await fs.mkdir(join(tmpBotsRoot, bot), { recursive: true });
+    }
+    const installRes = runBin(BIN, ["orca-install", "--bin-dir", tmpBinDir, "--json"], home);
     assert.equal(installRes.status, 0, `orca-install failed (${installRes.status}): ${installRes.stderr}`);
     const installPayload = JSON.parse(installRes.stdout) as {
       ok: boolean;
+      dryRun: boolean;
       mode: string;
+      source: string;
       binPath: string;
-      skillPath: string;
+      botsRoot: string;
+      installed: Array<{ target: string; botDir: string; skillPath: string }>;
+      skipped: unknown[];
+      skillPaths: string[];
     };
     assert.equal(installPayload.ok, true);
+    assert.equal(installPayload.dryRun, false);
     assert.equal(installPayload.mode, "compiled");
+    assert.equal(installPayload.source, "default");
     assert.equal(installPayload.binPath, join(tmpBinDir, "tradingagents"));
-    assert.equal(installPayload.skillPath, join(tmpSkillDir, "tradingagents-research", "SKILL.md"));
+    assert.equal(installPayload.botsRoot, tmpBotsRoot);
+    assert.equal(installPayload.skipped.length, 0);
+    assert.equal(installPayload.installed.length, defaultBots.length);
 
     const installedVersionRes = runBin(installPayload.binPath, ["--version"], home);
     assert.equal(installedVersionRes.status, 0, "installed binary must run --version");
     assert.match(installedVersionRes.stdout.trim(), /^\d+\.\d+\.\d+/);
 
-    const installedSkillBuf = await fs.readFile(installPayload.skillPath);
     const specSkillBuf = await fs.readFile(SPEC_SKILL_PATH);
+    for (const bot of defaultBots) {
+      const expectedPath = join(tmpBotsRoot, bot, "skills", "tradingagents-research", "SKILL.md");
+      assert.ok(
+        installPayload.skillPaths.includes(expectedPath),
+        `expected installed skill path ${expectedPath}`,
+      );
+      const installedSkillBuf = await fs.readFile(expectedPath);
+      assert.equal(
+        Buffer.compare(installedSkillBuf, specSkillBuf),
+        0,
+        `installed SKILL.md for ${bot} must be byte-identical to specs/orca-skill/tradingagents-research/SKILL.md`,
+      );
+    }
     assert.equal(
-      Buffer.compare(installedSkillBuf, specSkillBuf),
-      0,
-      "installed SKILL.md must be byte-identical to specs/orca-skill/tradingagents-research/SKILL.md",
+      existsSync(join(home, ".agents", "skills")),
+      false,
+      "orca-install must NEVER create or write ~/.agents/skills",
     );
-    console.log("  [PASS] orca-install installs runnable binary + byte-identical SKILL.md");
+    assert.equal(
+      existsSync(join(home, ".claude", "skills")),
+      false,
+      "orca-install must NEVER create or write ~/.claude/skills",
+    );
+    console.log(
+      "  [PASS] orca-install installs runnable binary + byte-identical SKILL.md into 5 Orca bots (zero global skill writes)",
+    );
 
     console.log("ALL PHASE 3 VERIFICATION CHECKS PASSED.");
   } finally {
